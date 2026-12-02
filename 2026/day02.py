@@ -1,6 +1,9 @@
 #!/bin/env python3
 
-WAYPOINTS: dict[str, int] = {c: i for i, c in enumerate("roygbv")}
+from collections import Counter
+
+WAYPOINTS_LBL: str = "roygbv"
+WAYPOINTS: dict[str, int] = {c: i for i, c in enumerate(WAYPOINTS_LBL)}
 WNUM: int = len(WAYPOINTS)
 
 def _read_input() -> str:
@@ -17,11 +20,26 @@ def _part1(prog: str):
   print("Part 1:", res, sep="\t")
 
 def _part2(prog: str):
-  pass
+  freq: Counter[str] = Counter(prog)
+  score: int = 0
+  curr_idx: int = WAYPOINTS["r"]
+  for _ in range(len(prog)):
+    for next_idx in range(curr_idx + WNUM, curr_idx, -1):
+      next_chr: str = WAYPOINTS_LBL[next_idx % WNUM]
+      if freq[next_chr]:
+          score += (next_idx - curr_idx) % WNUM or WNUM
+          freq[next_chr] -= 1
+          curr_idx = next_idx % WNUM
+          break
+    else:
+      raise ValueError()
+  print("Part 2:", score, sep="\t")
+
 
 def main():
   prog: str = _read_input()
   _part1(prog)
+  _part2(prog)
 
 if __name__ == "__main__":
   main()
