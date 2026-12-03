@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <errno.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,7 +38,7 @@ static int append_to_field(Field *f, char *line_buffer) {
     size_t new_size = f->max_rows * 2;
     f->data = realloc(f->data, sizeof(char *) * new_size);
     if (!f->data) {
-      fprintf(stderr, "Cannot reside field to %ld lines\n", new_size);
+      fprintf(stderr, "Cannot resize field to %ld lines\n", new_size);
       return errno;
     }
     f->max_rows = new_size;
@@ -78,11 +79,45 @@ int part1(const Field *const f) {
   return squares;
 }
 
+static inline bool istree(const Field *const f, int r, int c) {
+  if (r < 0 || c < 0 || r >= f->rows || c >= f->cols) {
+    return false;
+  } else {
+    return f->data[r][c] == '#';
+  }
+}
+
+int part2(const Field *const f) {
+  int squares = 0;
+  for (int r = 0; r < f->rows; r++) {
+    for (int c = 0; c < f->cols; c++) {
+      if (f->data[r][c] != '#') continue;
+      // Find candidate for a top-right corner
+      // Only search candidate below and to the right
+      // Since the next corner cannot be on the same row, we can never find
+      // squares... Just run part 1 for that
+      for (int r_tr = r + 1; r_tr < f->rows; r_tr++) {
+        for (int c_tr = c + 1; c_tr < f->cols; c_tr++) {
+          if (f->data[r_tr][c_tr] != '#') continue;
+          int shift_down = c_tr - c;
+          int shift_right = r_tr - r;
+          if (istree(f, r + shift_down, c - shift_right) &&
+              istree(f, r_tr + shift_down, c_tr - shift_right)) {
+            squares++;
+          }
+        }
+      }
+    }
+  }
+  return squares;
+}
+
 int main() {
   Field field;
   init_field(&field);
   if (read_input("day03.input", &field) != 0) return -1;
-  // printf("Lines %d, cols %d\n", field.rows, field.cols);
-  printf("Part 1:\t%d\n", part1(&field));
+  int part1_res = part1(&field);
+  printf("Part 1:\t%d\n", part1_res);
+  printf("Part 2:\t%d\n", part1_res + part2(&field));
   return 0;
 }
