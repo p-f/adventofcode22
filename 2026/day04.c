@@ -71,6 +71,26 @@ int part1(const char *restrict file_path) {
   return res;
 }
 
+void append_str(char *line, void *target) {
+  char *target_str = (char *) target;
+  // Trim whitespaces
+  int llen = strlen(line);
+  while (llen && isspace(line[llen -1])) llen--;
+  line[llen] = 0;
+  strcat(target_str, line);
+}
+
+int part2(const char *restrict file_path) {
+  const int buff_len = 50000;
+  char all_buff[buff_len];
+  all_buff[0] = 0;
+  read_input(file_path, append_str, all_buff);
+  int res = 0;
+  part1_line(all_buff, &res);
+  return res;
+}
+
 int main() {
   printf("Part 1:\t%d\n", part1("day04.input"));
+  printf("Part 2:\t%d\n", part2("day04.input"));
 }
