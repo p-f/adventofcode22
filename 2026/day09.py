@@ -1,4 +1,6 @@
 from enum import Enum
+from itertools import product
+import sys
 
 type Field = list[list[str]]
 
@@ -102,10 +104,69 @@ def _cost(f: Field):
       cost += COSTS[cell] * (ri + 1 + ci * 1000)
   return cost
 
-def part1():
-  f: Field = _read("day09.input")
+def _init_possible() -> dict[tuple[bool, bool, bool, bool], set[str]]:
+  res: dict[tuple[bool, bool, bool, bool], set[str]] = {}
+  for opens in product((True, False,), repeat=4):
+    dirs_open: set[Dir] = {d for i, d in enumerate(Dir) if opens[i]}
+    possible_here: set[str] = {s for s, o in CONNECTED.items()
+                               if all(oo in dirs_open for oo in o)}
+    res[opens] = possible_here # type: ignore
+  return res
+
+# If these directions are open: which connections are possible?
+POSSIBLE: dict[tuple[bool, bool, bool, bool], set[str]] = _init_possible()
+
+def _infer_remaining(f: Field):
+  rows: int = len(f)
+  cols: int = len(f[0])
+  sys.setrecursionlimit(max(sys.getrecursionlimit(), rows * cols + 100))
+  total_cells: int = 0
+  for row in f:
+    for cell in row:
+      if cell != '#':
+        total_cells += 1
+  def _bt(r: int, c: int, in_d: Dir, seen: int) -> bool:
+    if r == 0 and c == 0:
+      return seen == total_cells
+    if r < 0 or c < 0 or r >= rows or c >= cols or f[r][c] == '#':
+      return False
+    if f[r][c] == '.':
+      # Try to fill in
+      for can, opens in CONNECTED.items():
+        if in_d not in opens:
+          continue
+        f[r][c] = can
+        other_dir: Dir = opens[0] if opens[1] == in_d else opens[1]
+        if _bt(*(other_dir + (r, c,)), -other_dir, seen + 1):
+          return True
+      # backtrack
+      f[r][c] = '.'
+      return False
+    else:
+      # Can just walk
+      possible_connections: tuple[Dir, ...] = CONNECTED[f[r][c]]
+      if in_d == possible_connections[0]:
+        other_dir: Dir = possible_connections[1]
+        return _bt(*(other_dir + (r, c,)), -other_dir, seen + 1)
+      elif in_d == possible_connections[1]:
+        other_dir: Dir = possible_connections[0]
+        return _bt(*(other_dir + (r, c,)), -other_dir, seen + 1)
+      else:
+        return False
+  _c = _bt(0, 1, Dir.LEFT, 1)
+  if not _c:
+    print("Not fulfilled")
+    print(*f, sep="\n")
+    assert False
+
+def part12():
+  f: Field = _read("day09-test.input")
+  # print(*("".join(l) for l in f), sep="\n")
   _infer_basic(f)
+  # print(*("".join(l) for l in f), sep="\n")
   print("Part 1:", _cost(f), sep="\t")
+  _infer_remaining(f)
+  print("Part 2:", _cost(f), sep="\t")
 
 if __name__ == "__main__":
-  part1()
+  part12()
